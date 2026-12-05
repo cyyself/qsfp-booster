@@ -1,0 +1,14 @@
+[package]
+name = "qsfp-core"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+license = "MIT"
+description = "Hardware-independent logic of the QSFP Booster firmware: module memory maps, port state machine, fan control, web authentication"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+hmac = "0.12"
+pbkdf2 = { version = "0.12", default-features = false, features = ["hmac"] }

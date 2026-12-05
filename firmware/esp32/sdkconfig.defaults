@@ -1,0 +1,39 @@
+CONFIG_IDF_TARGET="esp32s3"
+# the plug-in board has at least 8 MB of quad flash (N8, N8R2, N8R8, N16R8);
+# PSRAM is not needed and stays off, so every variant runs this build
+CONFIG_ESPTOOLPY_FLASHSIZE_8MB=y
+CONFIG_ESPTOOLPY_FLASHMODE_DIO=y
+
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
+CONFIG_FREERTOS_HZ=1000
+CONFIG_COMPILER_OPTIMIZATION_SIZE=y
+# newlib, not picolibc (the default since ESP-IDF 6.0): the libc of the Rust
+# toolchain's std has newlib's values
+CONFIG_LIBC_NEWLIB=y
+
+# Rust std on ESP-IDF: Wi-Fi is started from the main task
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=16384
+CONFIG_PTHREAD_TASK_STACK_SIZE_DEFAULT=8192
+
+# Console: UART0 (the dev board's USB-UART port) is primary; the native USB port
+# (USB-Serial-JTAG) mirrors the output. The firmware reads commands from both.
+CONFIG_ESP_CONSOLE_UART_DEFAULT=y
+CONFIG_ESP_CONSOLE_SECONDARY_USB_SERIAL_JTAG=y
+
+# Web server: browsers send long header blocks (cookies, user agent)
+CONFIG_HTTPD_MAX_REQ_HDR_LEN=1536
+CONFIG_HTTPD_MAX_URI_LEN=256
+CONFIG_LWIP_LOCAL_HOSTNAME="qsfp-booster"
+
+# Web updates: a new image must confirm itself, else the bootloader rolls back
+CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y
+
+# The modules' I2C uses the new i2c_master driver. esp-idf-hal also has code
+# for the legacy driver: without LTO (debug builds) it gets linked, and the
+# legacy driver's start-up check then aborts the boot. It is never used.
+CONFIG_I2C_SKIP_LEGACY_CONFLICT_CHECK=y
+
+# The monitor task (fan control) feeds the task watchdog: should it ever
+# stop, the chip restarts (the fan runs at full speed from boot on)
+CONFIG_ESP_TASK_WDT_PANIC=y
+CONFIG_ESP_TASK_WDT_TIMEOUT_S=10

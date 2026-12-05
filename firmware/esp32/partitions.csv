@@ -1,0 +1,9 @@
+# QSFP Booster, 8 MB flash: settings, and two app slots as large as the
+# flash allows for firmware updates over HTTP (the new image goes to the slot
+# that is not running; otadata records which slot boots). No phy_init: the
+# PHY init data is built into the app, RF calibration is kept in NVS.
+# Name,   Type, SubType, Offset,   Size
+nvs,      data, nvs,     0x9000,   0x5000,
+otadata,  data, ota,     0xe000,   0x2000,
+ota_0,    app,  ota_0,   0x10000,  0x3f0000,
+ota_1,    app,  ota_1,   0x400000, 0x3f0000,

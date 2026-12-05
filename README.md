@@ -55,6 +55,7 @@ them. An ESP32-S3 manages the modules over I2C and runs the fan and status LEDs.
 |---|---|
 | `hardware/qsfp-booster.epro` | JLCEDA Pro (嘉立创EDA专业版) project in epro (V2) format: schematic and PCB (source of truth). KiCad 8+ can import it via File → Import → Non-KiCad Board File |
 | `docs/design-spec.md` | Original design specification (the pin map above and the project file reflect the final board where they differ) |
+| `firmware/` | ESP32-S3 firmware in Rust: module monitoring, smart fan control, serial console and password-protected web interface (see [firmware/README.md](firmware/README.md)) |
 
 Production files are attached to each [GitHub release](../../releases):
 
@@ -129,6 +130,14 @@ YD-ESP32-S3 and DevKitC-1 v1.0 have it on the unused IO48.
 
 Each port has its own SDA/SCL pair and status lines, every one with a 4.7 kΩ pull-up to the board's 3.3 V on the module
 side and a 100 Ω series resistor next to the ESP32 socket. ModSelL and LPMode are tied low.
+
+## Firmware
+
+The ESP32-S3 firmware in [`firmware/`](firmware/README.md) (Rust, ESP-IDF 6.1) reads every module's
+identity and monitors over I2C, enables the high power class of 4-5 W optics, drives the fan from the
+hottest module, lights the port LEDs, and offers a serial console on both USB ports of the dev board and a
+web interface over Wi-Fi (password set and reset from the serial console, firmware updates over HTTP).
+Build, flash and first set-up: [firmware/README.md](firmware/README.md).
 
 ## Power-up and service rules
 

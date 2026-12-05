@@ -1,0 +1,41 @@
+[package]
+name = "qsfp-booster-fw"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+license = "MIT"
+description = "ESP32-S3 firmware of the QSFP Booster: module monitoring, fan control, serial console and web UI"
+
+[[bin]]
+name = "qsfp-booster-fw"
+harness = false
+
+[profile.release]
+opt-level = "s"
+debug = true
+lto = "fat"
+codegen-units = 1
+
+[profile.dev]
+debug = true
+opt-level = "z"
+
+[features]
+# the QEMU build (qemu/Cargo.toml turns it on)
+qemu = []
+
+[dependencies]
+log = "0.4"
+esp-idf-svc = { version = "0.54", features = ["std", "binstart"] }
+qsfp-core = { path = "../core" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[build-dependencies]
+embuild = "0.33"
+
+[package.metadata.esp-idf-sys]
+esp_idf_sdkconfig_defaults = ["sdkconfig.defaults"]
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(esp_idf_version_at_least_6_0_0)'] }

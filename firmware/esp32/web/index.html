@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QSFP Booster</title>
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--fg:#1d2330;--mute:#6b7383;--line:#e2e5ea;--accent:#2f6fde;--ok:#1f9d55;--warn:#c98a00;--bad:#d64545;--chip:#eef1f5}
+@media (prefers-color-scheme:dark){:root{--bg:#12151b;--card:#1b2029;--fg:#e6e9ef;--mute:#8d96a7;--line:#2b3240;--accent:#5b8ff0;--ok:#3cc47c;--warn:#e0a826;--bad:#ef6b6b;--chip:#252c38}}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--fg)}
+header{display:flex;align-items:center;gap:12px;padding:12px 20px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2;flex-wrap:wrap}
+header h1{font-size:17px;margin:0;font-weight:650}
+header .sp{flex:1}
+main{max-width:1280px;margin:0 auto;padding:16px}
+.grid{display:grid;gap:14px}
+.ports{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.card h2{font-size:15px;margin:0 0 8px;display:flex;align-items:center;gap:8px}
+.card h3{font-size:13px;margin:14px 0 6px;color:var(--mute);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.mute{color:var(--mute)}
+.chip{display:inline-block;padding:1px 8px;border-radius:999px;background:var(--chip);font-size:12px;font-weight:600;white-space:nowrap}
+.chip.ok{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.chip.warn{background:color-mix(in srgb,var(--warn) 20%,transparent);color:var(--warn)}
+.chip.bad{background:color-mix(in srgb,var(--bad) 18%,transparent);color:var(--bad)}
+.led{width:10px;height:10px;border-radius:50%;background:var(--line);display:inline-block;flex:none}
+.led.on{background:var(--ok);box-shadow:0 0 6px var(--ok)}
+.led.slow-blink{animation:blink 1s steps(1) infinite;background:var(--warn)}
+.led.fast-blink{animation:blink .25s steps(1) infinite;background:var(--bad)}
+@keyframes blink{50%{opacity:.15}}
+.kv{display:grid;grid-template-columns:max-content 1fr;gap:2px 12px;margin:0}
+.kv dt{color:var(--mute)}.kv dd{margin:0;overflow-wrap:anywhere}
+.big{display:flex;gap:18px;margin:8px 0;flex-wrap:wrap}
+.big div{min-width:70px}.big b{display:block;font-size:22px;font-weight:650;line-height:1.1}
+.big span{font-size:12px;color:var(--mute)}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:3px 6px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--mute);font-weight:600;font-size:12px}
+th:first-child,td:first-child,td.l{text-align:left}
+.v-warn{color:var(--warn);font-weight:650}.v-bad{color:var(--bad);font-weight:650}
+.flags{font-size:11px;color:var(--bad);text-align:left;white-space:normal}
+.tw{overflow-x:auto}td.cdr{font-size:12px}.cdr .off{color:var(--mute)}
+.note{margin:8px 0;padding:6px 10px;border-radius:6px;background:color-mix(in srgb,var(--warn) 14%,transparent);font-size:13px}
+.note.bad{background:color-mix(in srgb,var(--bad) 14%,transparent)}
+.empty{color:var(--mute);padding:18px 0;text-align:center}
+button,.btn{font:inherit;padding:5px 12px;border-radius:7px;border:1px solid var(--line);background:var(--chip);color:var(--fg);cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button.danger{color:var(--bad)}
+button:disabled{opacity:.5;cursor:default}
+input,select{font:inherit;padding:5px 8px;border-radius:7px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
+input[type=number]{width:80px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:transparent}
+.seg button.sel{background:var(--accent);color:#fff}
+.bar{height:8px;border-radius:4px;background:var(--chip);overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;background:var(--accent);transition:width .5s}
+.form{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px 14px;margin-top:8px}
+.form label{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--mute)}
+.two{grid-template-columns:repeat(auto-fit,minmax(340px,1fr))}
+#login{max-width:360px;margin:12vh auto}
+#login input{width:100%;margin:10px 0}
+.msg{min-height:20px;font-size:13px;margin-top:6px}.msg.err{color:var(--bad)}.msg.ok{color:var(--ok)}
+.pair{font-size:12px;color:var(--mute);margin:-4px 0 6px}
+svg text{fill:var(--mute);font-size:10px}
+details summary{cursor:pointer;color:var(--accent);margin-top:8px}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div id="login" class="card hidden">
+  <h2>QSFP Booster</h2>
+  <div id="login-locked" class="note hidden">No web password is set. Connect to the serial console (UART or USB, 115200 baud) and run <code>web passwd</code>.</div>
+  <form id="login-form">
+    <input id="login-pw" type="password" autocomplete="current-password" placeholder="Password" autofocus>
+    <button class="primary" type="submit">Log in</button>
+    <div id="login-msg" class="msg err"></div>
+  </form>
+</div>
+
+<div id="app" class="hidden">
+<header>
+  <h1>QSFP Booster</h1><span id="host" class="mute"></span>
+  <span id="rail" class="chip"></span>
+  <span class="sp"></span>
+  <span id="wifi-chip" class="mute"></span>
+  <span id="uptime" class="mute"></span>
+  <button id="logout">Log out</button>
+</header>
+<main>
+  <div id="ports" class="grid ports"></div>
+  <div class="grid two" style="margin-top:14px">
+    <section class="card" id="fan-card">
+      <h2>Fan <span id="fan-state" class="chip"></span></h2>
+      <div class="big">
+        <div><b id="fan-duty">-</b><span>duty</span></div>
+        <div><b id="fan-rpm">-</b><span>speed</span></div>
+        <div><b id="fan-hot">-</b><span id="fan-hot-l">hottest module</span></div>
+      </div>
+      <div class="bar"><i id="fan-bar" style="width:0"></i></div>
+      <div id="fan-reason" class="mute" style="margin-top:6px"></div>
+      <div id="fan-stall" class="note bad hidden">Fan stalled: 0 rpm while driven. Check the fan and its connector (J7).</div>
+      <div id="fan-fault" class="note bad hidden"></div>
+      <svg id="curve" viewBox="0 0 320 130" width="100%" style="margin-top:8px"></svg>
+      <div class="row">
+        <span class="seg"><button id="m-auto">Auto</button><button id="m-manual">Manual</button></span>
+        <input id="manual" type="range" min="0" max="100" step="1" style="flex:1;min-width:120px">
+        <span id="manual-v" style="width:44px;text-align:right">-</span>
+      </div>
+      <details>
+        <summary>Curve and protection settings</summary>
+        <div class="form" id="fan-form">
+          <label>Start at (°C)<input type="number" step="0.5" data-k="start_c"></label>
+          <label>Full speed at (°C)<input type="number" step="0.5" data-k="full_c"></label>
+          <label>Minimum duty (%)<input type="number" step="1" data-k="min_duty"></label>
+          <label>Hysteresis (°C)<input type="number" step="0.5" data-k="hysteresis_c"></label>
+          <label>Off delay (s)<input type="number" step="1" data-k="off_delay_s"></label>
+          <label>Warning margin (°C)<input type="number" step="0.5" data-k="warn_margin_c"></label>
+          <label>Failsafe duty (%)<input type="number" step="1" data-k="failsafe_duty"></label>
+          <label>Kick-start (ms)<input type="number" step="100" data-k="kick_ms"></label>
+          <label>Tach pulses/rev<input type="number" step="1" data-k="pulses_per_rev"></label>
+          <label>Stall detection<input type="checkbox" data-k="stall_detect"></label>
+        </div>
+        <div class="row"><button class="primary" id="fan-save">Save</button><button id="fan-defaults">Defaults</button><span id="fan-msg" class="msg"></span></div>
+        <p class="mute" style="font-size:12px">Auto mode follows the hottest module that reports a temperature. In every mode, manual included, the fan runs at full speed when a module comes within the warning margin of its own high temperature warning, and at least at the failsafe duty while a module cannot be read.</p>
+      </details>
+    </section>
+    <section class="card">
+      <h2>System</h2>
+      <dl class="kv" id="sys"></dl>
+      <h3>Change password</h3>
+      <form id="pw-form" class="row">
+        <input id="pw-cur" type="password" placeholder="Current" autocomplete="current-password">
+        <input id="pw-new" type="password" placeholder="New (8-64)" autocomplete="new-password">
+        <input id="pw-new2" type="password" placeholder="Repeat" autocomplete="new-password">
+        <button class="primary" type="submit">Change</button>
+      </form>
+      <div id="pw-msg" class="msg"></div>
+      <h3>Firmware update</h3>
+      <div class="row"><input id="fw" type="file" accept=".bin"><button id="fw-go" class="primary">Upload</button></div>
+      <div class="bar"><i id="fw-bar" style="width:0"></i></div>
+      <div id="fw-msg" class="msg"></div>
+      <div class="row"><button id="reboot" class="danger">Reboot</button></div>
+    </section>
+  </div>
+</main>
+</div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let last = null, fanDirty = false, timer = null;
+
+async function api(path, body, opts = {}) {
+  const init = body === undefined ? {} : {
+    method: "POST",
+    headers: Object.assign({"X-Requested-With": "qsfp-booster"}, opts.raw ? {} : {"Content-Type": "application/json"}),
+    body: opts.raw ? body : JSON.stringify(body),
+  };
+  const r = await fetch(path, Object.assign({credentials: "same-origin", cache: "no-store"}, init));
+  let data = {};
+  try { data = await r.json(); } catch (e) {}
+  if (r.status === 401 && path !== "/api/login") { showLogin(); throw new Error("login required"); }
+  if (!r.ok) throw new Error(data.error || ("HTTP " + r.status));
+  return data;
+}
+
+// ---------- login ----------
+async function boot() {
+  try {
+    const s = await api("/api/session");
+    $("host").textContent = s.hostname ? s.hostname + " · v" + s.version : "";
+    if (s.authenticated) return showApp();
+    showLogin(!s.password_set);
+  } catch (e) { setTimeout(boot, 3000); }
+}
+function showLogin(locked) {
+  clearInterval(timer); timer = null;
+  $("app").classList.add("hidden"); $("login").classList.remove("hidden");
+  $("login-locked").classList.toggle("hidden", !locked);
+  $("login-form").classList.toggle("hidden", !!locked);
+  if (locked) setTimeout(boot, 5000);
+}
+$("login-form").onsubmit = async e => {
+  e.preventDefault();
+  $("login-msg").textContent = "Checking...";
+  try {
+    await api("/api/login", {password: $("login-pw").value});
+    $("login-pw").value = ""; $("login-msg").textContent = "";
+    showApp();
+  } catch (err) { $("login-msg").textContent = err.message; }
+};
+$("logout").onclick = async () => { try { await api("/api/logout", {}); } catch (e) {} showLogin(false); };
+function showApp() {
+  $("login").classList.add("hidden"); $("app").classList.remove("hidden");
+  refresh(); if (!timer) timer = setInterval(refresh, 2000);
+}
+
+// ---------- formatting ----------
+const fx = (v, d, u = "") => v === null || v === undefined ? "-" : v.toFixed(d) + u;
+const fdbm = d => d === null || d === undefined ? "-inf" : d.toFixed(2);
+function dur(s) {
+  const d = Math.floor(s / 86400), h = Math.floor(s / 3600) % 24, m = Math.floor(s / 60) % 60;
+  return (d ? d + "d " : "") + String(h).padStart(2, "0") + ":" + String(m).padStart(2, "0");
+}
+// a value against the module's thresholds, and the module's own flag
+function cls(v, lim, flag) {
+  if (flag && flag.includes("alarm")) return "v-bad";
+  if (flag && flag.includes("warn")) return "v-warn";
+  if (v === null || v === undefined || !lim) return "";
+  if (v >= lim.high_alarm || v <= lim.low_alarm) return "v-bad";
+  if (v >= lim.high_warn || v <= lim.low_warn) return "v-warn";
+  return "";
+}
+const STATE = {"ready": "ok", "initializing": "warn", "error": "bad", "no-power": "bad", "empty": ""};
+// a lane's clock and data recovery on one side
+const CDR = {"none": ["-", "off", "no CDR"], "bypassed": ["bypass", "off", "CDR turned off (bypassed)"],
+  "locked": ["lock", "", "CDR locked"], "unlocked": ["LOL", "v-bad", "CDR lost lock (no or bad input signal)"],
+  "on": ["on", "", "CDR on (the module has no lock flag)"]};
+function cdr(side, s) {
+  const [text, c, title] = CDR[s] || ["?", "", s];
+  return `<span class="${c}" title="${side} ${esc(title)}">${text}</span>`;
+}
+const cdrCaps = c => !c.present ? "none" : (c.bypassable ? "bypassable" : "always on") + (c.lol_flag ? ", lock flags" : ", no lock flags");
+
+function portCard(p) {
+  const id = p.identity, m = p.monitors, t = p.thresholds || {}, pw = p.power;
+  const pair = p.kind === "dac" ? "DAC side of channel " + (p.index + 1) : "optical side of channel " + (p.index - 1);
+  let h = `<section class="card" data-port="${p.index}"><h2><span class="led ${p.led}" title="port LED"></span>${esc(p.name)}
+    <span class="chip ${STATE[p.state] || ""}">${esc(p.state.replace("-", " "))}</span>${p.stale ? '<span class="chip warn">stale</span>' : ""}</h2>
+    <div class="pair">${pair}</div>`;
+  if (p.error) h += `<div class="note bad">${esc(p.error)}</div>`;
+  if (!p.present) return h + `<div class="empty">${p.state === "no-power" ? "No module power (12 V input?)" : "Empty"}</div></section>`;
+  if (!id) return h + `<div class="empty">Module inserted, reading...</div>${actions(p)}</section>`;
+  h += `<dl class="kv"><dt>Module</dt><dd><b>${esc(id.vendor)}</b> ${esc(id.part_number)}</dd>
+    <dt>Type</dt><dd>${esc(id.kind)} · ${esc((id.media || []).join(", ") || id.technology)}</dd>
+    <dt>Serial</dt><dd>${esc(id.serial)}</dd>`;
+  const spec = [id.wavelength_nm ? id.wavelength_nm.toFixed(1) + " nm" : null, id.length, id.connector].filter(Boolean);
+  if (spec.length) h += `<dt>Spec</dt><dd>${esc(spec.join(" · "))}</dd>`;
+  if (pw) {
+    const st = pw.limited ? `<span class="chip bad">held in low power${pw.confirmed ? "" : " (not confirmed yet)"}</span>` : pw.high_power_needed ? (pw.high_power_enabled ? '<span class="chip ok">high power on</span>' : '<span class="chip warn">not enabled</span>') : "";
+    h += `<dt>Power</dt><dd>class ${pw.class} · ${pw.max_power_w.toFixed(1)} W ${st}</dd>`;
+  }
+  h += `</dl>`;
+  if (m && (m.temperature_c !== null || m.vcc_v !== null)) {
+    h += `<div class="big"><div><b class="${cls(m.temperature_c, t.temperature_c, m.temperature_level)}">${fx(m.temperature_c, 1, "°")}</b><span>temperature${t.temperature_c ? " (warn " + t.temperature_c.high_warn.toFixed(0) + "°)" : ""}</span></div>
+      <div><b class="${cls(m.vcc_v, t.vcc_v, m.vcc_level)}">${fx(m.vcc_v, 3)}</b><span>supply V</span></div>
+      ${m.module_state ? `<div><b style="font-size:16px">${esc(m.module_state)}</b><span>state</span></div>` : ""}</div>`;
+  }
+  if (m && m.lanes && m.lanes.length) {
+    // optical power is compared in mW (a 0 mW threshold has no dBm value)
+    const rxl = t.rx_power_mw, txl = t.tx_power_mw;
+    h += `<div class="tw"><table><tr><th>Lane</th><th>Rx dBm</th><th>Tx dBm</th><th>Bias mA</th><th title="clock and data recovery: Tx (input from the host) / Rx (output to the host)">CDR Tx/Rx</th><th class="flags"></th></tr>`;
+    m.lanes.forEach((l, i) => {
+      const f = [l.rx_los && "RxLOS", l.tx_los && "TxLOS", l.tx_fault && "TxFAULT", l.tx_disabled && "TxDIS"].filter(Boolean);
+      h += `<tr><td>${i + 1}</td><td class="${cls(l.rx_power_mw, rxl, l.rx_power_level)}">${fdbm(l.rx_power_dbm)}</td>
+        <td class="${cls(l.tx_power_mw, txl, l.tx_power_level)}">${l.tx_power_mw === null ? "-" : fdbm(l.tx_power_dbm)}</td>
+        <td class="${cls(l.tx_bias_ma, t.tx_bias_ma, l.tx_bias_level)}">${fx(l.tx_bias_ma, 2)}</td>
+        <td class="cdr">${cdr("Tx", l.tx_cdr)}/${cdr("Rx", l.rx_cdr)}</td><td class="flags">${f.join(" ")}</td></tr>`;
+    });
+    h += `</table></div>`;
+  } else if (id.passive_copper) {
+    h += `<div class="mute" style="margin-top:8px">Passive copper cable: no monitors.</div>`;
+  }
+  h += `<details><summary>Details</summary><dl class="kv" style="margin-top:6px">
+    <dt>Vendor OUI</dt><dd>${esc(id.vendor_oui)}</dd><dt>Revision</dt><dd>${esc(id.vendor_rev)}</dd>
+    <dt>Date code</dt><dd>${esc(id.date_code)}</dd><dt>Technology</dt><dd>${esc(id.technology)}</dd>
+    <dt>Memory map</dt><dd>${esc(id.mem_map)} rev 0x${id.revision.toString(16).padStart(2, "0")}${id.paged ? "" : ", flat"}</dd>
+    ${id.nominal_rate_gbd ? `<dt>Lane rate</dt><dd>${id.nominal_rate_gbd.toFixed(2)} GBd</dd>` : ""}
+    ${id.max_case_temp_c ? `<dt>Max case</dt><dd>${id.max_case_temp_c} °C</dd>` : ""}
+    ${id.tx_cdr.present || id.rx_cdr.present ? `<dt>CDR</dt><dd>Tx ${cdrCaps(id.tx_cdr)}; Rx ${cdrCaps(id.rx_cdr)}</dd>` : ""}
+    <dt>Inserted</dt><dd>${p.inserted_s !== null ? dur(p.inserted_s) + " ago" : "-"}</dd>
+    <dt>I2C errors</dt><dd>${p.i2c_errors}</dd><dt>IntL</dt><dd>${p.interrupt ? "asserted" : "clear"}</dd>`;
+  const th = (n, l, d, u) => l ? `<dt>${n}</dt><dd>${l.low_alarm.toFixed(d)} / ${l.low_warn.toFixed(d)} … ${l.high_warn.toFixed(d)} / ${l.high_alarm.toFixed(d)} ${u}</dd>` : "";
+  h += th("Temp limits", t.temperature_c, 1, "°C") + th("Vcc limits", t.vcc_v, 3, "V") + th("Rx limits", t.rx_power_mw, 4, "mW") + th("Tx limits", t.tx_power_mw, 4, "mW") + th("Bias limits", t.tx_bias_ma, 1, "mA");
+  h += `</dl></details>${actions(p)}</section>`;
+  return h;
+}
+const actions = p => `<div class="row"><button data-act="identify" data-port="${p.index}">Identify</button><button data-act="reset" data-port="${p.index}" class="danger">Reset module</button></div>`;
+
+$("ports").onclick = async e => {
+  const b = e.target.closest("button[data-act]"); if (!b) return;
+  const port = +b.dataset.port, act = b.dataset.act;
+  if (act === "reset" && !confirm("Reset the module in " + last.ports[port].name + "? Its link goes down for a few seconds.")) return;
+  b.disabled = true;
+  try { await api("/api/port", {port, action: act}); } catch (err) { alert(err.message); }
+  setTimeout(() => b.disabled = false, 1500);
+};
+
+// ---------- fan ----------
+function drawCurve(f) {
+  const c = f.config, W = 320, H = 130, L = 30, B = 112, T = 8, R = 312;
+  const t0 = 20, t1 = 80, X = t => L + (Math.min(Math.max(t, t0), t1) - t0) / (t1 - t0) * (R - L), Y = d => B - d / 100 * (B - T);
+  let s = "";
+  for (let t = t0; t <= t1; t += 10) s += `<line x1="${X(t)}" y1="${T}" x2="${X(t)}" y2="${B}" stroke="var(--line)"/><text x="${X(t)}" y="${B + 13}" text-anchor="middle">${t}°</text>`;
+  for (const d of [0, 50, 100]) s += `<text x="${L - 4}" y="${Y(d) + 3}" text-anchor="end">${d}%</text>`;
+  const off = c.start_c - c.hysteresis_c;
+  s += `<polyline fill="none" stroke="var(--accent)" stroke-width="2" points="${X(t0)},${Y(0)} ${X(c.start_c)},${Y(0)} ${X(c.start_c)},${Y(c.min_duty)} ${X(c.full_c)},${Y(100)} ${X(t1)},${Y(100)}"/>`;
+  s += `<line x1="${X(off)}" y1="${Y(c.min_duty)}" x2="${X(c.start_c)}" y2="${Y(c.min_duty)}" stroke="var(--accent)" stroke-dasharray="3 3"/>`;
+  if (f.control_c !== null && f.control_c !== undefined) s += `<circle cx="${X(f.control_c)}" cy="${Y(f.duty)}" r="5" fill="${f.reason === "hot" ? "var(--bad)" : "var(--ok)"}"/>`;
+  $("curve").innerHTML = s;
+}
+function renderFan(f) {
+  if (!f) return;
+  const c = f.config, manual = c.mode === "manual";
+  $("fan-state").textContent = f.power ? "on" : "off";
+  $("fan-state").className = "chip " + (f.stalled ? "bad" : f.power ? "ok" : "");
+  $("fan-duty").textContent = f.duty + "%";
+  $("fan-rpm").textContent = f.rpm === null ? "n/a" : f.rpm;
+  $("fan-hot").textContent = f.hottest_c === null || f.hottest_c === undefined ? "-" : f.hottest_c.toFixed(1) + "°";
+  $("fan-hot-l").textContent = f.hottest_port !== null && f.hottest_port !== undefined && last ? "hottest: " + last.ports[f.hottest_port].name : "hottest module";
+  $("fan-bar").style.width = f.duty + "%";
+  const reasons = {"no-modules": "No module reports a temperature", "cool": "Modules are cool", "curve": "Following the hottest module", "off-delay": "Cooled down, stopping soon", "hot": "A module is near or over its temperature warning: full speed", "failsafe": "A module cannot be read: at least the failsafe duty", "manual": "Manual duty", "kick": "Starting (kick)", "no-power": "No 12 V input"};
+  $("fan-reason").textContent = (reasons[f.reason] || f.reason) + (f.target !== f.duty ? " · heading to " + f.target + "%" : "");
+  $("fan-stall").classList.toggle("hidden", !f.stalled);
+  $("fan-fault").classList.toggle("hidden", !f.fault);
+  $("fan-fault").textContent = f.fault ? "Fan hardware: " + f.fault : "";
+  $("m-auto").classList.toggle("sel", !manual); $("m-manual").classList.toggle("sel", manual);
+  $("manual").disabled = !manual;
+  if (document.activeElement !== $("manual")) { $("manual").value = c.manual_duty; $("manual-v").textContent = c.manual_duty + "%"; }
+  if (!fanDirty) for (const el of document.querySelectorAll("#fan-form [data-k]")) {
+    if (el.type === "checkbox") el.checked = c[el.dataset.k]; else el.value = c[el.dataset.k];
+  }
+  drawCurve(f);
+}
+async function fanPost(patch) {
+  try { const c = await api("/api/fan", patch); if (last && last.fan) { last.fan.config = c; renderFan(last.fan); } $("fan-msg").textContent = ""; return true; }
+  catch (err) { $("fan-msg").textContent = err.message; $("fan-msg").className = "msg err"; return false; }
+}
+$("m-auto").onclick = () => fanPost({mode: "auto"});
+$("m-manual").onclick = () => fanPost({mode: "manual"});
+$("manual").oninput = () => $("manual-v").textContent = $("manual").value + "%";
+$("manual").onchange = () => fanPost({manual_duty: +$("manual").value});
+$("fan-form").oninput = () => fanDirty = true;
+$("fan-save").onclick = async () => {
+  const patch = {};
+  for (const el of document.querySelectorAll("#fan-form [data-k]")) patch[el.dataset.k] = el.type === "checkbox" ? el.checked : +el.value;
+  if (await fanPost(patch)) { fanDirty = false; $("fan-msg").textContent = "Saved"; $("fan-msg").className = "msg ok"; }
+};
+$("fan-defaults").onclick = async () => {
+  if (!confirm("Restore the default fan settings?")) return;
+  fanDirty = false;
+  await fanPost({mode: "auto", manual_duty: 50, start_c: 40, full_c: 60, hysteresis_c: 3, min_duty: 25, failsafe_duty: 70, warn_margin_c: 3, off_delay_s: 60, kick_ms: 1500, pulses_per_rev: 2, stall_detect: true});
+};
+
+// ---------- system ----------
+function renderSys(s) {
+  const w = s.wifi || {}, y = s.system;
+  $("rail").textContent = s.rail_on ? "module power on" : "no module power (12 V?)";
+  $("rail").className = "chip " + (s.rail_on ? "ok" : "bad");
+  $("wifi-chip").textContent = w.rssi !== null && w.rssi !== undefined ? "Wi-Fi " + w.rssi + " dBm" : "";
+  $("uptime").textContent = "up " + dur(y.uptime_s);
+  $("sys").innerHTML = `<dt>Firmware</dt><dd>${esc(y.version)}</dd><dt>Uptime</dt><dd>${dur(y.uptime_s)} (last reset: ${esc(y.reset_reason)})</dd>
+    <dt>Memory</dt><dd>${(y.heap.free / 1024).toFixed(0)} KB free, ${(y.heap.min_free / 1024).toFixed(0)} KB lowest</dd>
+    <dt>Wi-Fi</dt><dd>${esc(w.ssid)} · ${esc(w.ip || "-")}${w.rssi !== null && w.rssi !== undefined ? " · " + w.rssi + " dBm" : ""}</dd>
+    <dt>Host</dt><dd>${esc(w.hostname)} · ${esc(w.mac)}</dd>
+    <dt>Module power</dt><dd>up to ${s.max_module_power_w.toFixed(1)} W per module (console: <code>power</code>)</dd>
+    <dt>Web sessions</dt><dd>${y.sessions}</dd>`;
+}
+
+async function refresh() {
+  try {
+    const s = await api("/api/status");
+    last = s;
+    // the cards are rebuilt on every refresh: keep the Details the user opened
+    // and the horizontal scroll of the lane tables
+    const ports = $("ports"), keep = [...ports.querySelectorAll("section[data-port]")]
+      .map(c => [c.dataset.port, c.querySelector("details")?.open, c.querySelector(".tw")?.scrollLeft]);
+    ports.innerHTML = s.ports.map(portCard).join("");
+    for (const [i, open, x] of keep) {
+      const c = ports.querySelector(`section[data-port="${i}"]`), d = c?.querySelector("details"), w = c?.querySelector(".tw");
+      if (d && open) d.open = true;
+      if (w && x) w.scrollLeft = x;
+    }
+    renderFan(s.fan); renderSys(s);
+  } catch (e) {}
+}
+
+$("pw-form").onsubmit = async e => {
+  e.preventDefault();
+  const msg = $("pw-msg");
+  if ($("pw-new").value !== $("pw-new2").value) { msg.textContent = "The new passwords differ"; msg.className = "msg err"; return; }
+  msg.textContent = "Saving..."; msg.className = "msg";
+  try {
+    await api("/api/password", {current: $("pw-cur").value, new: $("pw-new").value});
+    msg.textContent = "Password changed; other browsers are logged out"; msg.className = "msg ok";
+    for (const id of ["pw-cur", "pw-new", "pw-new2"]) $(id).value = "";
+  } catch (err) { msg.textContent = err.message; msg.className = "msg err"; }
+};
+
+$("fw-go").onclick = () => {
+  const f = $("fw").files[0], msg = $("fw-msg");
+  if (!f) { msg.textContent = "Choose the firmware .bin first"; msg.className = "msg err"; return; }
+  if (!confirm("Install " + f.name + " (" + Math.round(f.size / 1024) + " KB) and restart?")) return;
+  const x = new XMLHttpRequest();
+  x.open("POST", "/api/ota");
+  x.setRequestHeader("X-Requested-With", "qsfp-booster");
+  x.setRequestHeader("Content-Type", "application/octet-stream");
+  x.upload.onprogress = e => { if (e.lengthComputable) $("fw-bar").style.width = (100 * e.loaded / e.total) + "%"; };
+  x.onload = () => {
+    let err = ""; try { err = JSON.parse(x.responseText).error || ""; } catch (e) {}
+    if (x.status === 200) { msg.textContent = "Installed. Restarting..."; msg.className = "msg ok"; setTimeout(() => location.reload(), 9000); }
+    else { msg.textContent = err || "Upload failed (" + x.status + ")"; msg.className = "msg err"; }
+  };
+  x.onerror = () => { msg.textContent = "Upload failed"; msg.className = "msg err"; };
+  msg.textContent = "Uploading..."; msg.className = "msg";
+  x.send(f);
+};
+$("reboot").onclick = async () => {
+  if (!confirm("Reboot the board? Fan control and monitoring pause for a few seconds.")) return;
+  try { await api("/api/reboot", {}); } catch (e) {}
+  setTimeout(() => location.reload(), 8000);
+};
+boot();
+</script>
+</body>
+</html>

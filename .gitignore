@@ -1,1 +1,6 @@
 .DS_Store
+/firmware/esp32/target/
+/firmware/core/target/
+/firmware/esp32/.embuild/
+/firmware/esp32/qemu/target/
+/firmware/esp32/qemu/Cargo.lock

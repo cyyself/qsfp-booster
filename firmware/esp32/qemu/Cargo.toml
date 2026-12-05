@@ -1,0 +1,45 @@
+# The firmware for Espressif's QEMU (../qemu.sh): the same sources with the
+# "qemu" feature, Ethernet (OpenCores MAC, QEMU's NIC) instead of Wi-Fi and no
+# native USB console. esp-idf-svc's OpenETH driver needs a DP83848 PHY driver,
+# which ESP-IDF 6 no longer has: components/espressif__dp83848 stands in for it
+# here, so the board's build does not carry it.
+[package]
+name = "qsfp-booster-qemu"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+license = "MIT"
+build = "../build.rs"
+
+[[bin]]
+name = "qsfp-booster-fw"
+path = "../src/main.rs"
+harness = false
+
+[features]
+default = ["qemu"]
+qemu = []
+
+# as the board's build (fat LTO also keeps unused esp-idf-hal drivers, such as
+# the ADC with its calibration at start-up, out of the image)
+[profile.release]
+opt-level = "s"
+debug = true
+lto = "fat"
+codegen-units = 1
+
+[dependencies]
+log = "0.4"
+esp-idf-svc = { version = "0.54", features = ["std", "binstart"] }
+qsfp-core = { path = "../../core" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[build-dependencies]
+embuild = "0.33"
+
+[[package.metadata.esp-idf-sys.extra_components]]
+component_dirs = ["components/espressif__dp83848"]
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(esp_idf_version_at_least_6_0_0)'] }
