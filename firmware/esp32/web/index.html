@@ -14,7 +14,12 @@ header h1{font-size:17px;margin:0;font-weight:650}
 header .sp{flex:1}
 main{max-width:1280px;margin:0 auto;padding:16px}
 .grid{display:grid;gap:14px}
-.ports{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+/* DAC1 DAC2 above OPT1 OPT2 on the left; Fan above System on the right */
+.layout{display:grid;gap:14px;grid-template-columns:minmax(0,2fr) minmax(320px,1fr);align-items:start}
+.ports{grid-template-columns:repeat(2,minmax(0,1fr))}
+.side{grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr))}
+@media (max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:640px){.ports{grid-template-columns:minmax(0,1fr)}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
 .card h2{font-size:15px;margin:0 0 8px;display:flex;align-items:center;gap:8px}
 .card h3{font-size:13px;margin:14px 0 6px;color:var(--mute);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
@@ -58,7 +63,6 @@ input[type=number]{width:80px}
 .bar i{display:block;height:100%;background:var(--accent);transition:width .5s}
 .form{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px 14px;margin-top:8px}
 .form label{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--mute)}
-.two{grid-template-columns:repeat(auto-fit,minmax(340px,1fr))}
 #login{max-width:360px;margin:12vh auto}
 #login input{width:100%;margin:10px 0}
 .msg{min-height:20px;font-size:13px;margin-top:6px}.msg.err{color:var(--bad)}.msg.ok{color:var(--ok)}
@@ -89,60 +93,62 @@ details summary{cursor:pointer;color:var(--accent);margin-top:8px}
   <button id="logout">Log out</button>
 </header>
 <main>
-  <div id="ports" class="grid ports"></div>
-  <div class="grid two" style="margin-top:14px">
-    <section class="card" id="fan-card">
-      <h2>Fan <span id="fan-state" class="chip"></span></h2>
-      <div class="big">
-        <div><b id="fan-duty">-</b><span>duty</span></div>
-        <div><b id="fan-rpm">-</b><span>speed</span></div>
-        <div><b id="fan-hot">-</b><span id="fan-hot-l">hottest module</span></div>
-      </div>
-      <div class="bar"><i id="fan-bar" style="width:0"></i></div>
-      <div id="fan-reason" class="mute" style="margin-top:6px"></div>
-      <div id="fan-stall" class="note bad hidden">Fan stalled: 0 rpm while driven. Check the fan and its connector (J7).</div>
-      <div id="fan-fault" class="note bad hidden"></div>
-      <svg id="curve" viewBox="0 0 320 130" width="100%" style="margin-top:8px"></svg>
-      <div class="row">
-        <span class="seg"><button id="m-auto">Auto</button><button id="m-manual">Manual</button></span>
-        <input id="manual" type="range" min="0" max="100" step="1" style="flex:1;min-width:120px">
-        <span id="manual-v" style="width:44px;text-align:right">-</span>
-      </div>
-      <details>
-        <summary>Curve and protection settings</summary>
-        <div class="form" id="fan-form">
-          <label>Start at (°C)<input type="number" step="0.5" data-k="start_c"></label>
-          <label>Full speed at (°C)<input type="number" step="0.5" data-k="full_c"></label>
-          <label>Minimum duty (%)<input type="number" step="1" data-k="min_duty"></label>
-          <label>Hysteresis (°C)<input type="number" step="0.5" data-k="hysteresis_c"></label>
-          <label>Off delay (s)<input type="number" step="1" data-k="off_delay_s"></label>
-          <label>Warning margin (°C)<input type="number" step="0.5" data-k="warn_margin_c"></label>
-          <label>Failsafe duty (%)<input type="number" step="1" data-k="failsafe_duty"></label>
-          <label>Kick-start (ms)<input type="number" step="100" data-k="kick_ms"></label>
-          <label>Tach pulses/rev<input type="number" step="1" data-k="pulses_per_rev"></label>
-          <label>Stall detection<input type="checkbox" data-k="stall_detect"></label>
+  <div class="layout">
+    <div id="ports" class="grid ports"></div>
+    <div class="grid side">
+      <section class="card" id="fan-card">
+        <h2>Fan <span id="fan-state" class="chip"></span></h2>
+        <div class="big">
+          <div><b id="fan-duty">-</b><span>duty</span></div>
+          <div><b id="fan-rpm">-</b><span>speed</span></div>
+          <div><b id="fan-hot">-</b><span id="fan-hot-l">hottest module</span></div>
         </div>
-        <div class="row"><button class="primary" id="fan-save">Save</button><button id="fan-defaults">Defaults</button><span id="fan-msg" class="msg"></span></div>
-        <p class="mute" style="font-size:12px">Auto mode follows the hottest module that reports a temperature. In every mode, manual included, the fan runs at full speed when a module comes within the warning margin of its own high temperature warning, and at least at the failsafe duty while a module cannot be read.</p>
-      </details>
-    </section>
-    <section class="card">
-      <h2>System</h2>
-      <dl class="kv" id="sys"></dl>
-      <h3>Change password</h3>
-      <form id="pw-form" class="row">
-        <input id="pw-cur" type="password" placeholder="Current" autocomplete="current-password">
-        <input id="pw-new" type="password" placeholder="New (8-64)" autocomplete="new-password">
-        <input id="pw-new2" type="password" placeholder="Repeat" autocomplete="new-password">
-        <button class="primary" type="submit">Change</button>
-      </form>
-      <div id="pw-msg" class="msg"></div>
-      <h3>Firmware update</h3>
-      <div class="row"><input id="fw" type="file" accept=".bin"><button id="fw-go" class="primary">Upload</button></div>
-      <div class="bar"><i id="fw-bar" style="width:0"></i></div>
-      <div id="fw-msg" class="msg"></div>
-      <div class="row"><button id="reboot" class="danger">Reboot</button></div>
-    </section>
+        <div class="bar"><i id="fan-bar" style="width:0"></i></div>
+        <div id="fan-reason" class="mute" style="margin-top:6px"></div>
+        <div id="fan-stall" class="note bad hidden">Fan stalled: 0 rpm while driven. Check the fan and its connector (J7).</div>
+        <div id="fan-fault" class="note bad hidden"></div>
+        <svg id="curve" viewBox="0 0 320 130" width="100%" style="margin-top:8px"></svg>
+        <div class="row">
+          <span class="seg"><button id="m-auto">Auto</button><button id="m-manual">Manual</button></span>
+          <input id="manual" type="range" min="0" max="100" step="1" style="flex:1;min-width:120px">
+          <span id="manual-v" style="width:44px;text-align:right">-</span>
+        </div>
+        <details>
+          <summary>Curve and protection settings</summary>
+          <div class="form" id="fan-form">
+            <label>Start at (°C)<input type="number" step="0.5" data-k="start_c"></label>
+            <label>Full speed at (°C)<input type="number" step="0.5" data-k="full_c"></label>
+            <label>Minimum duty (%)<input type="number" step="1" data-k="min_duty"></label>
+            <label>Hysteresis (°C)<input type="number" step="0.5" data-k="hysteresis_c"></label>
+            <label>Off delay (s)<input type="number" step="1" data-k="off_delay_s"></label>
+            <label>Warning margin (°C)<input type="number" step="0.5" data-k="warn_margin_c"></label>
+            <label>Failsafe duty (%)<input type="number" step="1" data-k="failsafe_duty"></label>
+            <label>Kick-start (ms)<input type="number" step="100" data-k="kick_ms"></label>
+            <label>Tach pulses/rev<input type="number" step="1" data-k="pulses_per_rev"></label>
+            <label>Stall detection<input type="checkbox" data-k="stall_detect"></label>
+          </div>
+          <div class="row"><button class="primary" id="fan-save">Save</button><button id="fan-defaults">Defaults</button><span id="fan-msg" class="msg"></span></div>
+          <p class="mute" style="font-size:12px">Auto mode follows the hottest module that reports a temperature. In every mode, manual included, the fan runs at full speed when a module comes within the warning margin of its own high temperature warning, and at least at the failsafe duty while a module cannot be read.</p>
+        </details>
+      </section>
+      <section class="card">
+        <h2>System</h2>
+        <dl class="kv" id="sys"></dl>
+        <h3>Change password</h3>
+        <form id="pw-form" class="row">
+          <input id="pw-cur" type="password" placeholder="Current" autocomplete="current-password">
+          <input id="pw-new" type="password" placeholder="New (8-64)" autocomplete="new-password">
+          <input id="pw-new2" type="password" placeholder="Repeat" autocomplete="new-password">
+          <button class="primary" type="submit">Change</button>
+        </form>
+        <div id="pw-msg" class="msg"></div>
+        <h3>Firmware update</h3>
+        <div class="row"><input id="fw" type="file" accept=".bin"><button id="fw-go" class="primary">Upload</button></div>
+        <div class="bar"><i id="fw-bar" style="width:0"></i></div>
+        <div id="fw-msg" class="msg"></div>
+        <div class="row"><button id="reboot" class="danger">Reboot</button></div>
+      </section>
+    </div>
   </div>
 </main>
 </div>
