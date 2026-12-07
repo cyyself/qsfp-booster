@@ -1,4 +1,4 @@
-//! The QSFP Booster's ESP32-S3 pin map (README "ESP32-S3 I/O map").
+//! The QSFP Booster's ESP32-S3 pin map (docs/hardware.md "ESP32-S3 I/O map").
 
 use qsfp_core::port::PortKind;
 
