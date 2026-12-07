@@ -10,6 +10,13 @@ modules and controls the fan.
 
 > **Status:** first prototype. Use at your own risk.
 
+## Web interface
+
+![Web interface](docs/images/web-interface.png)
+
+The ESP32-S3 serves a web page over Wi-Fi that shows each module's status and controls the fan.
+[Set-up](firmware/README.md#first-set-up)
+
 ## Test results
 
 ![25.78 Gb/s eye scans through the board](docs/images/ibert-eye-25g.png)
